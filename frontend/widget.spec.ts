@@ -81,3 +81,40 @@ test('API mode: unavailable server never falls back to demo',async({page})=>{
  await expect(page.getByRole('alert')).toContainText('API недоступен');await expect(page.locator('.demo-panel')).toHaveCount(0);await expect(page.getByRole('heading',{name:'Оплачено',exact:true})).toHaveCount(0);
  await page.getByRole('link',{name:'Другая витрина ↗'}).click();await expect(page).toHaveURL(/store=craft-demo&mode=api/);await expect(page.getByText('Режим API',{exact:true})).toBeVisible();
 });
+
+test('storefront switches between two embedded demo widgets', async ({page}) => {
+ await page.goto('http://localhost:5173/?site=1&store=gifts-demo');
+ await expect(page.getByRole('heading', {name: /Хороший подарок/})).toBeVisible();
+ let widget = page.frameLocator('iframe');
+ await expect(widget.getByText('Помощник Тёплый повод')).toBeVisible();
+ await expect(widget.locator('.site-head')).toHaveCount(0);
+ await widget.getByRole('button', {name: 'Коллеге до 2 500 ₽'}).click();
+ await expect(widget.getByText('Набор чая', {exact: true})).toBeVisible();
+
+ await page.getByRole('link', {name: 'Другая витрина ↗'}).click();
+ await expect(page.getByRole('heading', {name: /своими руками/})).toBeVisible();
+ widget = page.frameLocator('iframe');
+ await expect(widget.getByText('Помощник Тихая мастерская')).toBeVisible();
+ await widget.getByRole('button', {name: 'До 2 500 ₽'}).click();
+ await expect(widget.getByText('Набор для лепки', {exact: true})).toBeVisible();
+ await expect(widget.getByText('Набор чая', {exact: true})).toHaveCount(0);
+});
+
+test('embed loads a newly registered store and handles merchant metadata as text', async ({page}) => {
+ const name = '<img src=x> Новая витрина';
+ await page.route('**/api/v1/stores/new-store/config', route => route.fulfill({json: {
+  store_id: 'new-store', name, logo_url: 'javascript:alert(1)', accent_color: '#0044D6',
+  greeting: '<b>Подберём подарок</b>', description: 'Магазин тестовых товаров',
+ }}));
+ await page.route('**/api/v1/stores/new-store/messages', route => route.fulfill({json: {
+  session_id: 'new_store_session', kind: 'clarification', reply: 'Уточните бюджет', cart: null,
+ }}));
+ await page.goto('http://localhost:5173/?mode=api&embed=1&store=new-store');
+ await expect(page.getByText(`Помощник ${name}`)).toBeVisible();
+ await expect(page.getByText('<b>Подберём подарок</b>')).toBeVisible();
+ await expect(page.locator('.widget img')).toHaveCount(0);
+ await expect(page.locator('.demo-panel')).toHaveCount(0);
+ expect(await page.locator('html').evaluate(node => node.style.getPropertyValue('--accent'))).toBe('#0044D6');
+ await page.getByRole('button', {name: 'Помогите с идеей'}).click();
+ await expect(page.getByText('Уточните бюджет')).toBeVisible();
+});
