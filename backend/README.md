@@ -93,6 +93,30 @@ go run ./cmd/mcp-smoke -payment-id '<ID из результата>'
 Общие docs/todo.md и docs/decisions.md не изменены из-за ограничения «только backend/».
 Контракт фронтенда менять не потребовалось.
 
+## Аудит контракта и повторная проверка 06.12.2026
+
+- Проверены актуальные опубликованные PR: #6 (006e660), #8 (a7803ba),
+  #9 (b8edde4) и frontend #7 (7183338). #6 содержит раннюю редакцию;
+  #8 сохраняет её и добавляет kind, сохранённый бюджет, stale PUT,
+  повтор confirm той же попытки и восстановление состояния виджета.
+- Контракт #8 сопоставлен с frontend/src/api.ts, frontend/src/main.ts,
+  frontend/go-integration.spec.ts и Go HTTP handlers. Совпадают маршруты,
+  X-Session-ID, формы запросов/ответов, cart:null, ошибки cart_changed,
+  версии корзины, 200/202 и статусы checkout. Контрактные файлы в обеих
+  опубликованных реализациях и #8 идентичны. Это аудит исходников;
+  браузерные тесты frontend в этом прогоне не запускались.
+- На head #9 b8edde43c16eb1cea0b8784d7e418062ed5d202a выполнены
+  go test ./... и go vet ./...: успешно. Блокирующих дефектов в проверенной
+  области backend не обнаружено; функциональные изменения не вносились.
+- Повторный живой get_payment: ID 32a63555-000f-5001-a000-1124fe93f16d,
+  amount.value=1.00, amount.currency=RUB, status=pending. ID, сумма и валюта
+  совпадают с созданным тестовым платежом. succeeded/paid не подтверждён.
+  create_payment для этой проверки не вызывался.
+- На момент аудита #8 ещё не в main, поэтому база #9 остаётся docs/mvp-start.
+  Порядок интеграции: включить полный контракт #8 в main; проверить содержимое
+  и перенаправить #9 и frontend #7 на main; проверить их diff и проверки,
+  затем интегрировать backend и frontend. #6 не включать поверх #8 как ещё
+  одну версию контракта; решение о закрытии остаётся владельцу.
 Документация провайдера:
 https://yookassa.ru/developers/payment-acceptance/integration-scenarios/mcp-server/configuration
 https://yookassa.ru/developers/payment-acceptance/integration-scenarios/mcp-server/tools
