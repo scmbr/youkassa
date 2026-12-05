@@ -1,4 +1,4 @@
-# Soberu · Соберу
+# sоберу
 
 **ИИ-консультант для небольших интернет-магазинов.** Покупатель описывает задачу и бюджет, получает подборку из каталога, редактирует корзину и оплачивает подтверждённый заказ через ЮKassa.
 
@@ -11,18 +11,19 @@
 | Интерфейс | Кто пользуется | Что можно сделать |
 | --- | --- | --- |
 | Виджет на сайте магазина | Покупатель | Описать задачу, выбрать товары, изменить корзину, подтвердить сумму и посмотреть статус оплаты |
-| Кабинет Soberu | Владелец магазина | Настроить каталог, правила подбора и оформление, получить код установки и смотреть заказы своего магазина |
+| Кабинет sоберу | Владелец магазина | Настроить каталог, правила подбора и оформление, получить код установки и смотреть заказы своего магазина |
 
-Своя айдентика Soberu используется в кабинете. Виджет показывает название, логотип, акцентный цвет и приветствие магазина. Тему по умолчанию составляют белый фон, чёрный текст и кобальтовый акцент. На компьютере чат и корзина могут быть рядом, на телефоне корзина открывается внутри виджета отдельной панелью.
+Своя айдентика sоберу используется в кабинете. Виджет показывает название, логотип, акцентный цвет и приветствие магазина. Тему по умолчанию составляют фон #FAF8F8, текст #0D0D0F и электрический синий #0055FF. На компьютере чат и корзина могут быть рядом, на телефоне корзина открывается внутри виджета отдельной панелью.
 
 ## Архитектура
 
 ```mermaid
+%%{init: {"theme": "base", "themeVariables": {"background": "#FAF8F8", "primaryColor": "#D8E3FF", "primaryTextColor": "#0D0D0F", "primaryBorderColor": "#0055FF", "lineColor": "#303B65", "secondaryColor": "#E7E1FA", "tertiaryColor": "#F3F0F0", "actorBkg": "#D8E3FF", "actorBorder": "#0055FF", "actorTextColor": "#0D0D0F", "signalColor": "#303B65", "signalTextColor": "#0D0D0F", "labelBoxBkgColor": "#FFF3C4", "labelBoxBorderColor": "#946000", "noteBkgColor": "#DDF5E8", "noteBorderColor": "#087A49"}}}%%
 flowchart LR
-    Owner["Владелец"] --> Admin["Кабинет Soberu"]
+    Owner["Владелец"] --> Admin["Кабинет sоберу"]
     Buyer["Покупатель"] --> Store["Сайт магазина"]
-    Store --> Widget["Виджет Soberu в iframe"]
-    Admin -->|"Настройки и заказы своего магазина"| API["Go API Soberu"]
+    Store --> Widget["Виджет sоберу в iframe"]
+    Admin -->|"Настройки и заказы своего магазина"| API["Go API sоберу"]
     Widget -->|"Диалог, корзина, подтверждение"| API
     API -->|"Каталог, тема и правила по магазину"| Data["Конфигурация и данные"]
     API -->|"Уточнение и подбор"| Model["LLM"]
@@ -31,14 +32,15 @@ flowchart LR
 
 ## Подключение магазина
 
-Целевой способ установки — скрипт Soberu на сайте магазина. Он добавляет кнопку открытия и загружает iframe с origin Soberu. В коде установки указывается публичный идентификатор магазина. Сервер сопоставляет его с конфигурацией, выдаёт отдельную покупательскую сессию и по ней выбирает каталог и платёжную конфигурацию. Идентификатор служит для выбора магазина. Доступ владельца к настройкам и заказам требует отдельной авторизации. Ключи MCP и LLM хранятся на сервере.
+Целевой способ установки — скрипт sоберу на сайте магазина. Он добавляет кнопку открытия и загружает iframe с origin sоберу. В коде установки указывается публичный идентификатор магазина. Сервер сопоставляет его с конфигурацией, выдаёт отдельную покупательскую сессию и по ней выбирает каталог и платёжную конфигурацию. Идентификатор служит для выбора магазина. Доступ владельца к настройкам и заказам требует отдельной авторизации. Ключи MCP и LLM хранятся на сервере.
 
 ```mermaid
+%%{init: {"theme": "base", "themeVariables": {"background": "#FAF8F8", "primaryColor": "#D8E3FF", "primaryTextColor": "#0D0D0F", "primaryBorderColor": "#0055FF", "lineColor": "#303B65", "secondaryColor": "#E7E1FA", "tertiaryColor": "#F3F0F0", "actorBkg": "#D8E3FF", "actorBorder": "#0055FF", "actorTextColor": "#0D0D0F", "signalColor": "#303B65", "signalTextColor": "#0D0D0F", "labelBoxBkgColor": "#FFF3C4", "labelBoxBorderColor": "#946000", "noteBkgColor": "#DDF5E8", "noteBorderColor": "#087A49"}}}%%
 sequenceDiagram
     actor O as Владелец магазина
-    participant A as Кабинет Soberu
+    participant A as Кабинет sоберу
     participant S as Сайт магазина
-    participant W as Виджет Soberu
+    participant W as Виджет sоберу
     participant G as Go API
     O->>A: Настраивает каталог, тему и домен
     A-->>O: Выдаёт код с публичным ID магазина
@@ -53,9 +55,10 @@ sequenceDiagram
 ## От корзины до оплаты
 
 ```mermaid
+%%{init: {"theme": "base", "themeVariables": {"background": "#FAF8F8", "primaryColor": "#D8E3FF", "primaryTextColor": "#0D0D0F", "primaryBorderColor": "#0055FF", "lineColor": "#303B65", "secondaryColor": "#E7E1FA", "tertiaryColor": "#F3F0F0", "actorBkg": "#D8E3FF", "actorBorder": "#0055FF", "actorTextColor": "#0D0D0F", "signalColor": "#303B65", "signalTextColor": "#0D0D0F", "labelBoxBkgColor": "#FFF3C4", "labelBoxBorderColor": "#946000", "noteBkgColor": "#DDF5E8", "noteBorderColor": "#087A49"}}}%%
 sequenceDiagram
     actor B as Покупатель
-    participant A as Soberu
+    participant A as sоберу
     participant M as MCP ЮKassa
     B->>A: Подтверждает корзину и сумму
     A->>A: Проверяет цены и наличие
