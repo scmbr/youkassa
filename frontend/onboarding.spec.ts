@@ -37,4 +37,15 @@ test('a seller creates a store, imports its catalog and opens its branded widget
   const widget = await popup;
   await expect(widget).toHaveURL(new RegExp(`embed=1&store=${id}`));
   await expect(widget.getByText(name, { exact: true }).first()).toBeVisible();
+
+  await widget.getByLabel('Сообщение помощнику').fill('До 1000 рублей');
+  await widget.getByRole('button', { name: 'Отправить сообщение' }).click();
+  await expect(widget.getByText('Открытка', { exact: true })).toBeVisible();
+  await widget.getByRole('checkbox').check();
+  await widget.getByRole('button', { name: 'Подтвердить и получить ссылку' }).click();
+  await expect(widget.getByRole('link', { name: 'Перейти к оплате' })).toBeVisible();
+  const fixture = process.env.SOBERU_MCP_FIXTURE_URL;
+  expect((await request.post(fixture + '/control', { data: { status: 'succeeded' } })).ok()).toBeTruthy();
+  await widget.getByRole('button', { name: 'Проверить оплату' }).click();
+  await expect(widget.getByRole('heading', { name: 'Оплачено', exact: true })).toBeVisible();
 });
