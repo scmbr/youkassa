@@ -5,11 +5,11 @@ if (!process.env.SOBERU_MCP_FIXTURE_URL || !process.env.API_PROXY_TARGET) {
 }
 
 export default defineConfig({
-  testMatch: 'go-integration.spec.ts',
+  testMatch: process.env.SOBERU_TEST_DATABASE_URL ? 'onboarding.spec.ts' : 'go-integration.spec.ts',
   timeout: 120000,
   workers: 1,
   outputDir: 'test-results/go',
-  use: {channel: 'msedge', headless: true, baseURL: 'http://127.0.0.1:5188'},
+  use: {channel: process.env.CI ? undefined : 'msedge', headless: true, baseURL: 'http://127.0.0.1:5188'},
   webServer: {
     command: 'node node_modules/vite/bin/vite.js --host 127.0.0.1 --port 5188 --strictPort',
     url: 'http://127.0.0.1:5188',

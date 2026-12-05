@@ -1,9 +1,28 @@
 services:
+  database:
+    image: postgres:17.12-bookworm
+    environment:
+      POSTGRES_DB: soberu
+      POSTGRES_USER: soberu
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-soberu-local}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "soberu", "-d", "soberu"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
   backend:
     image: golang:1.26
     working_dir: /app
     command: ["go", "run", "./cmd/app"]
     env_file: ./backend/.env
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgres://soberu:${POSTGRES_PASSWORD:-soberu-local}@database:5432/soberu?sslmode=disable}
+    depends_on:
+      database:
+        condition: service_healthy
     ports:
       - "127.0.0.1:8080:8080"
     volumes:
@@ -22,5 +41,6 @@ services:
       - node-modules:/app/node_modules
 
 volumes:
+  postgres-data:
   go-mod:
   node-modules:
