@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"os"
@@ -21,7 +22,7 @@ type LLM struct {
 }
 
 func (l *LLM) Select(ctx context.Context, products []Product, history []Turn, budget int64) (Proposal, error) {
-	if l.URL == "" || l.Key == "" || l.Model == "" {
+	if l.URL == "" || l.Model == "" {
 		return Proposal{}, ErrUnavailable
 	}
 	catalog, e := json.Marshal(products)
@@ -38,7 +39,9 @@ func (l *LLM) Select(ctx context.Context, products []Product, history []Turn, bu
 	if e != nil {
 		return Proposal{}, e
 	}
-	req.Header.Set("Authorization", "Bearer "+l.Key)
+	if l.Key != "" {
+		req.Header.Set("Authorization", "Bearer "+l.Key)
+	}
 	req.Header.Set("Content-Type", "application/json")
 	client := l.Client
 	if client == nil {
@@ -50,7 +53,7 @@ func (l *LLM) Select(ctx context.Context, products []Product, history []Turn, bu
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != 200 {
-		return Proposal{}, ErrUnavailable
+		return Proposal{}, fmt.Errorf("LLM HTTP %d", resp.StatusCode)
 	}
 	var result struct {
 		Choices []struct {

@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"log"
@@ -44,6 +45,9 @@ func main() {
 		}
 		p, e := m.Create(ctx, 100, "fixed-smoke")
 		if e != nil {
+			if errors.Is(e, shop.ErrUnavailable) {
+				log.Fatal("create_payment rejected before creation: ", e)
+			}
 			log.Fatal("create outcome may be unknown; do not rerun creation automatically: ", e)
 		}
 		fmt.Printf("created payment id=%s status=%s url=%s\n", p.ID, p.Status, p.URL)

@@ -2,6 +2,7 @@ package shop
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -29,7 +30,7 @@ func decode(w http.ResponseWriter, r *http.Request, v any) bool {
 	return true
 }
 func changed(w http.ResponseWriter, c *Cart) {
-	respond(w, 409, map[string]any{"error": map[string]string{"code": "cart_changed", "message": "Корзина изменилась. Подтвердите новую версию."}, "cart": c})
+	changedWithMessage(w, c, "Корзина изменилась. Подтвердите новую версию.")
 }
 func (s *Server) persist(w http.ResponseWriter) bool {
 	if s.save() != nil {
@@ -241,15 +242,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		changed(w, c)
 		return
 	}
-	next, err := price(products, selections(c))
-	if err != nil {
-		next = Cart{Currency: "RUB", Items: []Item{}}
-	}
-	// If repricing exceeds the retained budget, require consent to an empty cart.
-	// No automatic substitute can silently replace the buyer's selection.
-	if session.Budget > 0 && next.Total > session.Budget {
-		next = Cart{Currency: "RUB", Items: []Item{}}
-	}
+	next, changeMessage := s.refreshCart(r.Context(), session, products)
 	if !equal(next, *c) {
 		next.ID = c.ID
 		next.Version = c.Version + 1
@@ -257,7 +250,10 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		if !s.persist(w) {
 			return
 		}
-		changed(w, &next)
+		if changeMessage == "" {
+			changeMessage = "Корзина изменилась. Подтвердите новую версию."
+		}
+		changedWithMessage(w, &next, changeMessage)
 		return
 	}
 	if c.Total <= 0 {
@@ -287,7 +283,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	payment, err := p.Create(r.Context(), a.Checkout.Amount, a.Checkout.ID)
 	s.mu.Lock()
 	if err != nil {
-		if err == ErrUnavailable {
+		if errors.Is(err, ErrUnavailable) {
 			a.Rejected = true
 			a.Checkout.Status = "canceled"
 		} else {
@@ -326,4 +322,8 @@ func applyPayment(a *Attempt, p Payment) {
 // AmountValue converts an integer amount without floating point arithmetic.
 func AmountValue(amount int64) string {
 	return strconv.FormatInt(amount/100, 10) + fmt.Sprintf(".%02d", amount%100)
+}
+
+func changedWithMessage(w http.ResponseWriter, c *Cart, message string) {
+	respond(w, 409, map[string]any{"error": map[string]string{"code": "cart_changed", "message": message}, "cart": c})
 }

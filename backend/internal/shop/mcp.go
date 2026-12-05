@@ -220,7 +220,23 @@ func (m *MCP) call(ctx context.Context, name string, args any) (Payment, error) 
 	}
 	// Tool errors do not establish whether an upstream create took effect.
 	if result.IsError {
-		return p, errors.New("MCP tool reported error")
+		var details []string
+		for _, part := range result.Content {
+			if part.Type == "text" {
+				details = append(details, part.Text)
+			}
+		}
+		detail := strings.Join(details, " ")
+		if m.Token != "" {
+			detail = strings.ReplaceAll(detail, m.Token, "[REDACTED]")
+		}
+		if len(detail) > 600 {
+			detail = detail[:600]
+		}
+		if detail == "invalid_request" || strings.HasPrefix(detail, "invalid_request ") {
+			return p, fmt.Errorf("%w: %s", ErrUnavailable, detail)
+		}
+		return p, fmt.Errorf("MCP tool reported error: %s", detail)
 	}
 	if len(result.Structured) > 0 && json.Unmarshal(result.Structured, &p) == nil && p.ID != "" {
 		return p, nil
