@@ -1,0 +1,11 @@
+{
+ "gifts-demo": [
+  {"sku":"tea-set","title":"Набор чая","unit_price_minor":225000,"stock":20},
+  {"sku":"card","title":"Открытка","unit_price_minor":20000,"stock":100},
+  {"sku":"coffee-set","title":"Кофейный набор","unit_price_minor":230000,"stock":10}
+ ],
+ "craft-demo": [
+  {"sku":"clay-kit","title":"Набор для лепки","unit_price_minor":160000,"stock":15},
+  {"sku":"paint-kit","title":"Набор красок","unit_price_minor":80000,"stock":25}
+ ]
+}
