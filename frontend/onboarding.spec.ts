@@ -13,7 +13,10 @@ test('a seller creates a store, imports its catalog and opens its branded widget
   if (!(await idInput.isVisible())) await page.getByText('Добавить магазин').click();
   await page.getByLabel('Название', { exact: true }).fill(name);
   await idInput.fill(id);
+  const created = page.waitForResponse(r => r.url().endsWith('/admin/stores') && r.request().method() === 'POST');
   await page.getByRole('button', { name: 'Создать магазин' }).click();
+  expect((await created).status()).toBe(201);
+  await expect(page.getByLabel('Выбрать магазин')).toHaveValue(id);
 
   await page.getByLabel('Товары в JSON').fill(JSON.stringify(products));
   const saved = page.waitForResponse(r => r.url().endsWith(`/stores/${id}/catalog`) && r.request().method() === 'PUT');
