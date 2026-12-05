@@ -150,6 +150,9 @@ func (s *Server) owner(w http.ResponseWriter, r *http.Request, parts []string) {
 			return
 		}
 		store.Name = strings.TrimSpace(store.Name)
+		if store.AccentColor == "" {
+			store.AccentColor = "#0055FF"
+		}
 		if !validStore(store) {
 			failure(w, 400, "invalid_request", "Проверьте ID, название, параметры темы и адрес логотипа.")
 			return

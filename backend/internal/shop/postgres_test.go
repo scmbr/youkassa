@@ -115,7 +115,7 @@ func TestPostgresStoreOnboarding(t *testing.T) {
 		return rr
 	}
 	const auth = "Bearer test-operator-key"
-	const store = `{"store_id":"new-gift","name":"Новая витрина","accent_color":"#0055FF"}`
+	const store = `{"store_id":"new-gift","name":"Новая витрина"}`
 	const list = "admin/stores"
 	call(http.MethodGet, list, "", "", "", 401)
 	call(http.MethodPost, list, auth, "", store, 201)
@@ -156,6 +156,14 @@ func TestPostgresStoreOnboarding(t *testing.T) {
 		t.Fatalf("stored attempt did not resume: %s", rr.Body.String())
 	}
 	call(http.MethodGet, "stores/other-shop/checkouts/"+payment.ID, "", proposal.Session, "", 404)
+	orders := call(http.MethodGet, list+"/new-gift/orders", auth, "", "", 200)
+	if !strings.Contains(orders.Body.String(), payment.ID) || strings.Contains(orders.Body.String(), proposal.Session) || strings.Contains(orders.Body.String(), "https://") {
+		t.Fatalf("unexpected owner order summary: %s", orders.Body.String())
+	}
+	orders = call(http.MethodGet, list+"/other-shop/orders", auth, "", "", 200)
+	if strings.Contains(orders.Body.String(), payment.ID) {
+		t.Fatal("order disclosed to another store")
+	}
 	if err := p.saveSessions(ctx, map[string]*Session{}); err != sql.ErrNoRows {
 		t.Fatalf("stale writer failed with %v, want sql.ErrNoRows", err)
 	}
