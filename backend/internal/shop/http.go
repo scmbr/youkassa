@@ -52,25 +52,28 @@ func attemptResponse(w http.ResponseWriter, a *Attempt) {
 }
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	parts := strings.Split(strings.Trim(r.URL.Path, "/"), "/")
+	if len(parts) >= 4 && parts[0] == "api" && parts[1] == "v1" && parts[2] == "admin" && parts[3] == "stores" {
+		s.owner(w, r, parts)
+		return
+	}
 	if len(parts) < 5 || parts[0] != "api" || parts[1] != "v1" || parts[2] != "stores" {
 		failure(w, 404, "not_found", "Не найдено.")
 		return
 	}
 	store := parts[3]
+	if len(parts) == 5 && parts[4] == "config" && r.Method == http.MethodGet {
+		s.publicConfig(w, r, store)
+		return
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.poisoned {
 		failure(w, 503, "unavailable", "Хранилище недоступно.")
 		return
 	}
-	catalogs, e := s.catalog()
-	if e != nil {
-		failure(w, 503, "unavailable", "Каталог недоступен.")
-		return
-	}
-	products, ok := catalogs[store]
-	if !ok {
-		failure(w, 404, "not_found", "Магазин не найден.")
+	products, err := s.loadProducts(r.Context(), store)
+	if err != nil {
+		merchantError(w, err)
 		return
 	}
 	isMessage := len(parts) == 5 && parts[4] == "messages" && r.Method == http.MethodPost
@@ -163,8 +166,8 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			attemptResponse(w, a)
 			return
 		}
-		p := s.providers[store]
-		if p == nil {
+		p, err := s.paymentProvider(r.Context(), store)
+		if err != nil || p == nil {
 			failure(w, 503, "unavailable", "MCP магазина не настроен.")
 			return
 		}
@@ -267,12 +270,12 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	p := s.providers[store]
-	if p == nil || p.Ready(r.Context()) != nil {
+	p, err := s.paymentProvider(r.Context(), store)
+	if err != nil || p == nil || p.Ready(r.Context()) != nil {
 		failure(w, 503, "unavailable", "MCP магазина не настроен или недоступен.")
 		return
 	}
-	a := &Attempt{Checkout: Checkout{ID: id("checkout_"), Status: "creating", Amount: c.Total, Currency: "RUB"}, CartID: c.ID, Version: c.Version}
+	a := &Attempt{CreatedAt: time.Now().UTC(), Checkout: Checkout{ID: id("checkout_"), Status: "creating", Amount: c.Total, Currency: "RUB"}, CartID: c.ID, Version: c.Version}
 	session.Attempts[a.Checkout.ID] = a
 	if !s.persist(w) {
 		return

@@ -6,6 +6,7 @@ import {mkdir, mkdtemp, writeFile, access} from 'node:fs/promises';
 import {resolve, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {once} from 'node:events';
+import {randomBytes} from 'node:crypto';
 
 const frontend = fileURLToPath(new URL('../', import.meta.url));
 const backend = resolve(process.env.SOBERU_BACKEND_DIR || join(frontend, '../backend'));
@@ -104,6 +105,9 @@ try {
     YOOKASSA_MCP_URL:`${fixtureURL}/mcp`, YOOKASSA_MCP_TOKEN:'local-integration-fixture',
     CRAFT_MCP_URL:`${fixtureURL}/mcp`, CRAFT_MCP_TOKEN:'local-integration-fixture',
     CATALOG_PATH:catalogPath, STATE_PATH:join(runDir, 'state.json'),
+    DATABASE_URL:process.env.SOBERU_TEST_DATABASE_URL || '',
+    ADMIN_TOKEN:'local-cabinet-fixture', PAYMENT_ENCRYPTION_KEY:randomBytes(32).toString('base64'),
+    ONBOARDING_MCP_URL:fixtureURL + "/mcp",
   }});
   let ready = false;
   for (let attempt = 0; attempt < 100; attempt++) {

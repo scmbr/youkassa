@@ -43,6 +43,7 @@ type Checkout struct {
 	Currency string  `json:"currency"`
 }
 type Attempt struct {
+	CreatedAt time.Time
 	Checkout  Checkout
 	CartID    string
 	Version   int
@@ -89,13 +90,17 @@ type Advisor interface {
 var ErrUnavailable = errors.New("provider unavailable or request definitely rejected")
 
 type Server struct {
-	mu        sync.Mutex
-	sessions  map[string]*Session
-	catalog   func() (map[string][]Product, error)
-	providers map[string]Provider
-	advisor   Advisor
-	statePath string
-	poisoned  bool
+	mu                sync.Mutex
+	sessions          map[string]*Session
+	catalog           func() (map[string][]Product, error)
+	providers         map[string]Provider
+	advisor           Advisor
+	statePath         string
+	poisoned          bool
+	database          *Postgres
+	adminToken        string
+	mcpURL            string
+	staticConnections map[string]bool
 }
 
 func New(path string, catalog func() (map[string][]Product, error), providers map[string]Provider, advisor Advisor) (*Server, error) {
@@ -110,6 +115,11 @@ func New(path string, catalog func() (map[string][]Product, error), providers ma
 			return nil, e
 		}
 	}
+	s.recoverCreating()
+	return s, nil
+}
+
+func (s *Server) recoverCreating() {
 	for _, session := range s.sessions {
 		for _, a := range session.Attempts {
 			if a.Checkout.Status == "creating" {
@@ -117,7 +127,6 @@ func New(path string, catalog func() (map[string][]Product, error), providers ma
 			}
 		}
 	}
-	return s, nil
 }
 func id(prefix string) string {
 	b := make([]byte, 24)
@@ -129,6 +138,15 @@ func id(prefix string) string {
 func (s *Server) save() error {
 	if s.poisoned {
 		return errors.New("state persistence failed; restart required")
+	}
+	if s.database != nil {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		err := s.database.saveSessions(ctx, s.sessions)
+		if err != nil {
+			s.poisoned = true
+		}
+		return err
 	}
 	if s.statePath == "" {
 		return nil
