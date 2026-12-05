@@ -1,0 +1,29 @@
+# Local plans and secrets
+/docs/private/
+.env
+.env.*
+!.env.example
+
+# Go
+/bin/
+*.test
+coverage.out
+
+# Frontend
+node_modules/
+dist/
+.vite/
+coverage/
+*.tsbuildinfo
+npm-debug.log*
+
+# Local state and editor files
+/data/
+*.sqlite*
+*.db
+*.db-wal
+*.db-shm
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
