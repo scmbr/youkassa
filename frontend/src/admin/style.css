@@ -93,3 +93,11 @@ details form { margin-top: 12px; }
   #access-form { display: grid; }
   #access-form input { width: 100%; }
 }
+
+.section-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+.orders-list { list-style: none; padding: 0; margin: 0; display: grid; }
+.orders-list li { border-top: 1px solid var(--edge); padding: 10px 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.orders-list time, .order-id { font-size: .82rem; color: var(--secondary); }
+.order-id { max-width: 100%; overflow-wrap: anywhere; }
+.order-status { color: var(--secondary); }
+.order-status.paid { color: #087a49; }

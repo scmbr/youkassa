@@ -1,5 +1,5 @@
 import './style.css';
-import { AccessError, AdminApi, parseCatalog, type Store } from './api';
+import { AccessError, AdminApi, parseCatalog, type Order, type Store } from './api';
 
 function element<T extends HTMLElement>(id: string): T {
   return document.getElementById(id) as T;
@@ -19,6 +19,10 @@ const catalogData = element<HTMLTextAreaElement>('catalog-data');
 const paymentSection = element('payment-section');
 const paymentForm = element<HTMLFormElement>('payment-form');
 const paymentToken = element<HTMLInputElement>('payment-token');
+const ordersSection = element('orders-section');
+const ordersStatus = element('orders-status');
+const ordersList = element('orders-list');
+const loadOrders = element<HTMLButtonElement>('load-orders');
 const install = element('install');
 const installCode = element<HTMLTextAreaElement>('embed-code');
 const openPreview = element<HTMLAnchorElement>('open-preview');
@@ -35,8 +39,9 @@ function inform(message: string, tone = '') {
 }
 
 function renderSelection() {
+  clearOrders();
   const store = stores.find((value) => value.store_id === select.value);
-  for (const section of [catalogSection, paymentSection, install]) section.hidden = !store;
+  for (const section of [catalogSection, paymentSection, ordersSection, install]) section.hidden = !store;
   if (!store) return;
 
   const url = new URL('/', location.origin);
@@ -58,6 +63,13 @@ function renderSelection() {
   element('payment-status').textContent = store.payment_connected
     ? 'ЮKassa подключена. Укажите новый токен, чтобы заменить подключение.'
     : 'Вставьте токен MCP из личного кабинета ЮKassa этого магазина.';
+}
+
+function clearOrders() {
+  ordersList.replaceChildren();
+  ordersStatus.textContent = 'Загрузите заказы выбранного магазина.';
+  ordersStatus.hidden = false;
+  loadOrders.textContent = 'Загрузить заказы';
 }
 
 function renderStores(selected = '') {
@@ -199,6 +211,57 @@ paymentForm.addEventListener('submit', (event) => {
     store.payment_connected = true;
     renderSelection();
     inform('ЮKassa подключена.', 'success');
+  });
+});
+
+const orderStatuses: Record<string, string> = {
+  paid: 'Оплачено',
+  pending: 'Ожидает оплаты',
+  creating: 'Создаётся',
+  unknown: 'Уточняется',
+  canceled: 'Отменён',
+  failed: 'Ошибка',
+};
+
+function renderOrder(order: Order) {
+  const row = document.createElement('li');
+  const id = document.createElement('span');
+  id.className = 'order-id';
+  id.textContent = order.checkout_id;
+
+  const money = document.createElement('strong');
+  money.textContent = /^[A-Z]{3}$/.test(order.currency)
+    ? new Intl.NumberFormat('ru', { style: 'currency', currency: order.currency }).format(order.amount_minor / 100)
+    : String(order.amount_minor / 100);
+
+  const status = document.createElement('span');
+  status.className = order.status === 'paid' ? 'order-status paid' : 'order-status';
+  status.textContent = Object.hasOwn(orderStatuses, order.status) ? orderStatuses[order.status] : 'Уточняется';
+  row.append(money, status, id);
+
+  if (order.created_at) {
+    const date = new Date(order.created_at);
+    if (!Number.isNaN(date.valueOf())) {
+      const time = document.createElement('time');
+      time.dateTime = order.created_at;
+      time.textContent = new Intl.DateTimeFormat('ru', { dateStyle: 'medium', timeStyle: 'short' }).format(date);
+      row.append(time);
+    }
+  }
+
+  return row;
+}
+
+loadOrders.addEventListener('click', () => {
+  const client = api;
+  const storeId = select.value;
+  if (!client || !storeId) return;
+  void action(async () => {
+    const orders = await client.orders(storeId);
+    ordersList.replaceChildren(...orders.map(renderOrder));
+    ordersStatus.hidden = orders.length > 0;
+    ordersStatus.textContent = 'Заказов пока нет.';
+    loadOrders.textContent = 'Обновить заказы';
   });
 });
 

@@ -15,6 +15,14 @@ export type Product = {
   stock: number;
 };
 
+export type Order = {
+  checkout_id: string;
+  status: string;
+  amount_minor: number;
+  currency: string;
+  created_at?: string;
+};
+
 export class AdminApi {
   constructor(private readonly token: string) {}
 
@@ -42,6 +50,11 @@ export class AdminApi {
   async list() {
     const result = await this.request<Store[] | { stores: Store[] }>();
     return Array.isArray(result) ? result : result.stores;
+  }
+
+  async orders(storeId: string) {
+    const data = await this.request<{ orders: Order[] }>(`/${encodeURIComponent(storeId)}/orders`);
+    return data.orders;
   }
 
   create(store: Store) {
