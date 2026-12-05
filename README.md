@@ -56,6 +56,11 @@ docker compose config --quiet
 
 Укажите в backend/.env значение ADMIN_TOKEN для кабинета и PAYMENT_ENCRYPTION_KEY для шифрования токенов магазинов. Ключ шифрования — 32 случайных байта, закодированных в Base64. Запустите docker compose up. Интерфейс будет доступен на http://localhost:5173, кабинет — на http://localhost:5173/admin.html, API — на http://localhost:8080. PostgreSQL хранит данные в томе postgres-data.
 
+Для реального подбора задайте в backend/.env LLM_BASE_URL, LLM_MODEL и LLM_API_KEY.
+Для локальной проверки интерфейсов можно задать LLM_MODE=demo. Токен тестового
+магазина подключается в кабинете. При установке на внешний сайт открывайте
+кабинет по публичному HTTPS-адресу sоберу, чтобы выданный iframe использовал этот адрес.
+
 ## Соглашения Git
 
 Ветки называем `type/short-description`, например `feat/cart-review` или `docs/demo-guide`. Коммиты пишем в формате `type(scope): summary`, например `fix(payment): verify currency`. Используем `feat`, `fix`, `docs`, `chore`, `refactor`, `test`, `ci` и `build`.
