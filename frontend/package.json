@@ -1,0 +1,19 @@
+{
+  "name": "soberu-widget",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "tsc --noEmit && vite build",
+    "test": "vitest run src",
+    "test:e2e": "playwright test",
+    "test:go": "node tools/run-go-integration.mjs"
+  },
+  "devDependencies": {
+    "typescript": "~5.7.3",
+    "vite": "^6.4.1",
+    "vitest": "^3.2.4",
+    "@playwright/test": "^1.56.1"
+  }
+}

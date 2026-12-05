@@ -1,0 +1,11 @@
+import {beforeEach,expect,it,vi} from 'vitest';
+import {stores} from './stores';
+const memory=new Map<string,string>();
+vi.stubGlobal('location',{search:'',origin:'http://localhost:5173'});
+vi.stubGlobal('sessionStorage',{getItem:(k:string)=>memory.get(k)||null,setItem:(k:string,v:string)=>memory.set(k,v)});
+const {createApi,ApiError}=await import('./api');
+beforeEach(()=>memory.clear());
+it('clarifies budget, proposes within it, and versions edits',async()=>{const api=createApi(stores['gifts-demo']);expect((await api.message('Подарок')).cart).toBeNull();const r=await api.message('До 2 500 рублей');expect(r.cart?.total_minor).toBe(245000);const c=await api.update(r.cart!,[],r.session_id);expect(c.version).toBe(2);expect(c.total_minor).toBe(0)});
+it('requires renewed consent after catalog change',async()=>{const api=createApi(stores['gifts-demo']),r=await api.message('2500');try{await api.confirm(r.cart!,r.session_id,'changed');throw new Error('Expected conflict')}catch(e){expect(e).toBeInstanceOf(ApiError);expect((e as InstanceType<typeof ApiError>).cart?.version).toBe(2)}});
+it('reuses checkout and preserves an unknown result through reload',async()=>{const api=createApi(stores['gifts-demo']),r=await api.message('2500'),p=await api.confirm(r.cart!,r.session_id,'unknown');const restored=createApi(stores['gifts-demo']);expect(await restored.confirm(r.cart!,r.session_id,'pending')).toEqual(p);expect(p.checkout_url).toBeNull();expect((await restored.check(p,r.session_id,'unknown')).status).toBe('unknown')});
+it('keeps store catalogs separate and preserves budget across clarification',async()=>{const a=createApi(stores['gifts-demo']),b=createApi(stores['craft-demo']);await a.message('2500');expect((await b.message('Подарок')).kind).toBe('clarification');expect((await a.message('Для коллеги')).cart?.total_minor).toBe(245000)});
