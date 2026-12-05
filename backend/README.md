@@ -121,3 +121,37 @@ go run ./cmd/mcp-smoke -payment-id '<ID из результата>'
 https://yookassa.ru/developers/payment-acceptance/integration-scenarios/mcp-server/configuration
 https://yookassa.ru/developers/payment-acceptance/integration-scenarios/mcp-server/tools
 https://yookassa.ru/developers/payment-acceptance/testing-and-going-live/testing
+
+## Подключение магазина
+
+Для общей установки задайте `DATABASE_URL` и `ADMIN_TOKEN`. Приложение создаёт
+схему PostgreSQL при запуске и один раз заполняет демонстрационные магазины;
+изменения, сделанные через кабинет, сохраняются при перезапуске.
+
+- `GET /api/v1/admin/stores` возвращает список магазинов. `POST` на тот же URL
+  создаёт магазин с полями `store_id`, `name`, `logo_url`, `accent_color`,
+  `greeting`, `description`. Все операции владельца требуют заголовок
+  `Authorization: Bearer <ADMIN_TOKEN>`.
+- `PUT /api/v1/admin/stores/{id}/catalog` атомарно заменяет каталог из
+  `{"products":[{"sku":"tea","title":"Чай","unit_price_minor":100000,"stock":3}]}`.
+- `PUT /api/v1/admin/stores/{id}/payment-connection` принимает `{"token":"…"}`,
+  проверяет поддерживаемые инструменты MCP и сохраняет токен в зашифрованном виде.
+  Для подключения задайте `PAYMENT_ENCRYPTION_KEY` — случайные 32 байта в base64.
+  Сохраните тот же ключ при перезапуске. Настроенное подключение нельзя
+  перезаписать этим методом, чтобы открытые попытки оставались у своего магазина.
+- `GET /api/v1/admin/stores/{id}/orders` возвращает до 100 последних попыток
+  этого магазина со статусом и суммой. Статус обновляется при проверке checkout.
+- `GET /api/v1/stores/{id}/config` возвращает публичные настройки и товары для
+  виджета. Платёжные и административные данные в этот ответ не входят.
+
+Режим PostgreSQL рассчитан на один экземпляр Go API. Ревизия снимка сессий
+позволяет отклонить запись устаревшего процесса до вызова создания платежа.
+Если PostgreSQL не настроен, файл `STATE_PATH` продолжает обслуживать старое
+локальное демо. При первом запуске с PostgreSQL его существующее состояние
+импортируется только в пустое хранилище. Каталоги и подключения магазинов
+хранятся отдельно в PostgreSQL. `ADMIN_TOKEN` — доступ оператора установки ко
+всем магазинам; кабинеты с отдельными учётными записями требуют ACL.
+
+Интеграционный тест с настоящим PostgreSQL запускается через
+`SOBERU_TEST_DATABASE_URL` и `go test ./internal/shop -run TestPostgresStoreOnboarding`.
+Тест создаёт изолированную временную схему и использует локальную MCP-фикстуру.
