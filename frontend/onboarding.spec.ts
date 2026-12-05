@@ -36,7 +36,7 @@ test('a seller creates a store, imports its catalog and opens its branded widget
   await page.getByRole('link', { name: 'Открыть виджет' }).click();
   const widget = await popup;
   await expect(widget).toHaveURL(new RegExp(`embed=1&store=${id}`));
-  await expect(widget.getByText(name, { exact: true }).first()).toBeVisible();
+  await expect(widget.getByRole("region", { name: "Помощник по подбору" }).getByText("Помощник " + name, { exact: true })).toBeVisible();
 
   await widget.getByLabel('Сообщение помощнику').fill('До 1000 рублей');
   await widget.getByRole('button', { name: 'Отправить сообщение' }).click();
@@ -48,4 +48,6 @@ test('a seller creates a store, imports its catalog and opens its branded widget
   expect((await request.post(fixture + '/control', { data: { status: 'succeeded' } })).ok()).toBeTruthy();
   await widget.getByRole('button', { name: 'Проверить оплату' }).click();
   await expect(widget.getByRole('heading', { name: 'Оплачено', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Загрузить заказы' }).click();
+  await expect(page.getByText('Оплачено', { exact: true })).toBeVisible();
 });
