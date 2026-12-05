@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Магазины · sоберу</title>
+  <script type="module" src="/src/admin/main.ts"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="frame topbar-inner">
+      <a class="wordmark" href="/admin.html" aria-label="sоберу, кабинет магазина">sоберу</a>
+      <a class="text-link" href="/">Открыть витрину</a>
+    </div>
+  </header>
+  <main class="frame">
+    <div class="intro">
+      <h1>Магазины</h1>
+      <p>Подключите ассортимент и оплату, чтобы покупатели могли оформить заказ в чате.</p>
+    </div>
+    <p id="notice" class="notice" role="status" aria-live="polite" hidden></p>
+
+    <section class="panel access" aria-labelledby="access-heading">
+      <h2 id="access-heading">Доступ к кабинету</h2>
+      <form id="access-form">
+        <label for="access-token">Ключ владельца</label>
+        <input id="access-token" type="password" required autocomplete="off" spellcheck="false">
+        <button type="submit">Войти</button>
+      </form>
+      <button id="leave" type="button" class="secondary" hidden>Выйти</button>
+    </section>
+
+    <div id="workspace" class="workspace" hidden>
+      <div class="steps">
+        <section class="panel store-panel" aria-labelledby="stores-heading">
+          <h2 id="stores-heading">Магазин</h2>
+          <label for="store-select">Выбрать магазин</label>
+          <select id="store-select"></select>
+          <details id="create-details">
+            <summary>Добавить магазин</summary>
+            <form id="store-form" class="field-stack">
+              <div class="field-row">
+                <label>Название <input name="name" required maxlength="120" placeholder="Тёплый повод"></label>
+                <label>Публичный ID <input name="store_id" required maxlength="64" pattern="[a-z0-9][a-z0-9\-]*" placeholder="teplyi-povod" spellcheck="false"></label>
+              </div>
+              <label>Описание <input name="description" maxlength="240" placeholder="Подарки со смыслом"></label>
+              <label>Приветствие <input name="greeting" maxlength="240" placeholder="Кому подбираем подарок?"></label>
+              <div class="field-row">
+                <label>Ссылка на логотип <input name="logo_url" type="url" maxlength="500" placeholder="https://…"></label>
+                <label>Акцентный цвет <input name="accent_color" type="color" value="#0055ff"></label>
+              </div>
+              <button type="submit">Создать магазин</button>
+            </form>
+          </details>
+        </section>
+
+        <section id="catalog-section" class="panel" aria-labelledby="catalog-heading" hidden>
+          <h2 id="catalog-heading">Каталог</h2>
+          <p>Импорт заменит ассортимент выбранного магазина целиком. Цены указываются в копейках.</p>
+          <form id="catalog-form" class="field-stack">
+            <div class="catalog-actions">
+              <label class="file-label">Открыть JSON <input id="catalog-file" type="file" accept=".json,application/json"></label>
+              <button id="catalog-example" class="secondary" type="button">Подставить пример</button>
+            </div>
+            <label>Товары в JSON <textarea id="catalog-data" required spellcheck="false" rows="7" placeholder='{"products":[{"sku":"tea","title":"Набор чая","unit_price_minor":125000,"stock":10}]}'></textarea></label>
+            <button type="submit">Сохранить каталог</button>
+          </form>
+        </section>
+
+        <section id="payment-section" class="panel" aria-labelledby="payment-heading" hidden>
+          <h2 id="payment-heading">ЮKassa</h2>
+          <p id="payment-status"></p>
+          <form id="payment-form" class="field-stack">
+            <label>Токен MCP <input id="payment-token" required type="password" spellcheck="false" autocomplete="off"></label>
+            <button type="submit">Подключить ЮKassa</button>
+          </form>
+          <a class="text-link" href="https://yookassa.ru/developers/payment-acceptance/integration-scenarios/mcp-server/configuration" target="_blank" rel="noopener noreferrer">Как выпустить токен</a>
+        </section>
+      </div>
+
+      <aside class="install" id="install" aria-labelledby="install-heading" hidden>
+        <div class="preview" id="preview">
+          <div class="preview-heading">
+            <span class="preview-icon" aria-hidden="true">s</span>
+            <div><small>Покупательский виджет</small><strong id="preview-name"></strong></div>
+          </div>
+          <p id="preview-greeting"></p>
+        </div>
+        <section class="panel">
+          <h2 id="install-heading">Установка на сайт</h2>
+          <p>Вставьте этот код на страницу магазина.</p>
+          <label class="field-stack">Код виджета <textarea id="embed-code" readonly rows="5" spellcheck="false"></textarea></label>
+          <div class="install-actions">
+            <button id="copy-code" type="button">Скопировать код</button>
+            <a id="open-preview" class="text-link" target="_blank" rel="noopener noreferrer">Открыть виджет</a>
+          </div>
+        </section>
+      </aside>
+    </div>
+  </main>
+</body>
+</html>
