@@ -187,7 +187,7 @@ func validStore(store Store) bool {
 		return false
 	}
 	u, err := url.Parse(store.LogoURL)
-	return err == nil && (u.Host == "" && strings.HasPrefix(u.Path, "/") ||
+	return err == nil && (u.Scheme == "" && u.Host == "" && strings.HasPrefix(u.Path, "/") ||
 		u.Scheme == "https" && u.Hostname() != "" && u.User == nil)
 }
 
